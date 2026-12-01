@@ -10,15 +10,31 @@ export const navigationItems = [
     href: "/",
   },
   {
-    label: "رویدادها",
-    href: "/#events",
+    label: "کشف رویدادها",
+    href: "/events",
   },
   {
-    label: "دسته‌بندی‌ها",
-    href: "/#categories",
+    label: "کنسرت",
+    href: "/events?category=concert",
+  },
+  {
+    label: "سینما",
+    href: "/events?category=cinema",
+  },
+  {
+    label: "تئاتر",
+    href: "/events?category=theater",
+  },
+  {
+    label: "جشنواره‌ها",
+    href: "/events?category=festival",
+  },
+  {
+    label: "تقویم رویدادها",
+    href: "/calendar",
   },
   {
     label: "درباره ما",
-    href: "/#about",
+    href: "/about",
   },
 ] as const satisfies readonly NavigationItem[];

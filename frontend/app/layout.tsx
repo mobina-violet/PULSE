@@ -2,8 +2,7 @@
 import type { Metadata } from "next";
 
 import "@fontsource-variable/vazirmatn";
-import "@fontsource-variable/space-grotesk";
-
+import "@fontsource-variable/syne";
 import { Header } from "@/components/layout/header";
 
 import "./globals.css";

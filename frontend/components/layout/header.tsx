@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState } from "react";
@@ -11,12 +10,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 
-import {
-  Menu,
-  X,
-  Search,
-  ArrowUpLeft,
-} from "lucide-react";
+import { Menu, X, Search, ArrowUpLeft } from "lucide-react";
 
 import { Logo } from "./logo";
 import { navigationItems } from "@/config/navigation";
@@ -47,18 +41,14 @@ export function Header() {
           closeMenu();
           menuButtonRef.current?.focus();
         }
-      }}
-    >
+      }}>
       <div
         className={cn(
           "relative mx-auto w-full",
           "transition-[max-width] duration-500",
           "motion-reduce:transition-none",
-          isScrolled
-            ? "max-w-5xl"
-            : "max-w-[1320px]",
-        )}
-      >
+          isScrolled ? "max-w-5xl" : "max-w-[1320px]",
+        )}>
         {/* Main navigation */}
         <div
           className={cn(
@@ -70,16 +60,12 @@ export function Header() {
             isScrolled
               ? "border-secondary/25 bg-background/95"
               : "border-border bg-surface/75",
-          )}
-        >
+          )}>
           <Logo />
 
           {/* Desktop navigation */}
-          <nav
-            aria-label="منوی اصلی"
-            className="hidden lg:block"
-          >
-            <ul className="flex items-center gap-8">
+          <nav aria-label="منوی اصلی" className="hidden lg:block">
+            <ul className="flex items-center gap-4 xl:gap-6">
               {navigationItems.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -89,8 +75,7 @@ export function Header() {
                       "text-sm font-medium text-muted",
                       "transition-colors",
                       "hover:text-foreground",
-                    )}
-                  >
+                    )}>
                     {item.label}
 
                     <span
@@ -126,13 +111,10 @@ export function Header() {
                 "hover:border-secondary/50",
                 "hover:text-foreground",
                 "sm:px-4",
-              )}
-            >
+              )}>
               <Search size={18} aria-hidden="true" />
 
-              <span className="hidden text-xs xl:inline">
-                جست‌وجو
-              </span>
+              <span className="hidden text-xs xl:inline">جست‌وجو</span>
             </Link>
 
             <Link
@@ -143,14 +125,9 @@ export function Header() {
                 "text-sm font-semibold text-primary-foreground",
                 "transition-colors hover:bg-primary-hover",
                 "lg:inline-flex",
-              )}
-            >
+              )}>
               کشف رویدادها
-
-              <ArrowUpLeft
-                size={17}
-                aria-hidden="true"
-              />
+              <ArrowUpLeft size={17} aria-hidden="true" />
             </Link>
 
             {/* Mobile menu toggle */}
@@ -159,21 +136,14 @@ export function Header() {
               type="button"
               aria-expanded={isMenuOpen}
               aria-controls="mobile-navigation"
-              aria-label={
-                isMenuOpen
-                  ? "بستن منو"
-                  : "باز کردن منو"
-              }
-              onClick={() =>
-                setIsMenuOpen((previous) => !previous)
-              }
+              aria-label={isMenuOpen ? "بستن منو" : "باز کردن منو"}
+              onClick={() => setIsMenuOpen((previous) => !previous)}
               className={cn(
                 "grid size-11 place-items-center",
                 "rounded-full border border-border",
                 "transition-colors hover:bg-surface-hover",
                 "lg:hidden",
-              )}
-            >
+              )}>
               {isMenuOpen ? (
                 <X size={21} aria-hidden="true" />
               ) : (
@@ -184,19 +154,11 @@ export function Header() {
         </div>
 
         {/* Mobile navigation */}
-        <div
-          id="mobile-navigation"
-          className="lg:hidden"
-          hidden={!isMenuOpen}
-        >
+        <div id="mobile-navigation" className="lg:hidden" hidden={!isMenuOpen}>
           {isMenuOpen && (
             <motion.nav
               aria-label="منوی موبایل"
-              initial={
-                reduceMotion
-                  ? false
-                  : { opacity: 0, y: -8 }
-              }
+              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
                 duration: reduceMotion ? 0 : 0.25,
@@ -206,8 +168,7 @@ export function Header() {
                 "rounded-3xl border border-border",
                 "bg-background/95 p-4",
                 "shadow-2xl backdrop-blur-xl",
-              )}
-            >
+              )}>
               <ul className="space-y-1">
                 {navigationItems.map((item, index) => (
                   <li key={item.href}>
@@ -219,19 +180,15 @@ export function Header() {
                         "justify-between rounded-xl px-4",
                         "transition-colors",
                         "hover:bg-surface",
-                      )}
-                    >
+                      )}>
                       <span className="flex items-center gap-4">
                         <span
                           aria-hidden="true"
-                          className="font-brand text-xs text-secondary"
-                        >
+                          className="font-brand text-xs text-secondary">
                           {String(index + 1).padStart(2, "0")}
                         </span>
 
-                        <span className="font-medium">
-                          {item.label}
-                        </span>
+                        <span className="font-medium">{item.label}</span>
                       </span>
 
                       <ArrowUpLeft
@@ -252,13 +209,9 @@ export function Header() {
                   "justify-center gap-2 rounded-full",
                   "bg-primary font-semibold",
                   "text-primary-foreground",
-                )}
-              >
+                )}>
                 کشف رویدادها
-                <ArrowUpLeft
-                  size={18}
-                  aria-hidden="true"
-                />
+                <ArrowUpLeft size={18} aria-hidden="true" />
               </Link>
             </motion.nav>
           )}
