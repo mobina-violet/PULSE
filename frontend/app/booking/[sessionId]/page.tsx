@@ -2,12 +2,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Ticket } from "lucide-react";
 
-import { events } from "@/features/events/data/events-data";
+import {
+  ArrowRight,
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Check,
+} from "lucide-react";
+
+import { getBookingContext } from "@/features/booking/data/seats-data";
+import { SeatSelection } from "@/features/booking/components/seat-selection";
 
 export const metadata: Metadata = {
   title: "انتخاب صندلی",
+  description: "انتخاب جایگاه و صندلی رویداد در پالس.",
   robots: {
     index: false,
     follow: false,
@@ -26,71 +35,180 @@ export default async function BookingPage({
 
   const { sessionId } = await params;
 
-  const event = events.find((item) =>
-    item.sessions.some(
-      (session) => session.id === sessionId,
-    ),
-  );
+  const booking = getBookingContext(sessionId);
 
-  if (!event) {
+  if (!booking) {
     notFound();
   }
 
-  const session = event.sessions.find(
-    (item) => item.id === sessionId,
-  );
+  const { event, session, seats } = booking;
 
-  if (!session) {
-    notFound();
-  }
+  const formattedDate = new Intl.DateTimeFormat(
+    "fa-IR-u-ca-persian",
+    {
+      dateStyle: "long",
+      timeZone: "UTC",
+    },
+  ).format(new Date(session.date));
 
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="container-pulse min-h-[75svh] py-16"
+      className="container-pulse min-h-screen pb-24 pt-10"
     >
-      <div className="glass mx-auto max-w-xl rounded-card p-6 text-center sm:p-10">
 
-        <span className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <Ticket size={32} aria-hidden="true" />
-        </span>
+      <Link
+        href={`/events/${event.slug}`}
+        className="mb-8 inline-flex items-center gap-2 text-sm text-muted hover:text-primary"
+      >
+        <ArrowRight
+          size={18}
+          aria-hidden="true"
+        />
+        بازگشت به رویداد
+      </Link>
 
-        <h1 className="text-3xl font-black">
-          انتخاب صندلی
+      {/* Booking heading */}
+      <header className="mb-10">
+
+        <p
+          lang="en"
+          className="mb-4 font-brand text-xs tracking-widest text-secondary"
+        >
+          PULSE / BOOKING EXPERIENCE
+        </p>
+
+        <h1 className="text-4xl font-black leading-relaxed sm:text-6xl">
+          بهترین جایگاه،
+          <span className="block text-primary">
+            برای تو.
+          </span>
         </h1>
 
-        <p className="mt-4 text-xl font-bold text-primary">
-          {event.title}
+        <p className="mt-5 text-lg font-bold">
+          انتخاب صندلی رویداد {event.title}
         </p>
 
-        <p className="mt-3 text-muted">
-          سانس انتخاب‌شده: {session.time}
-        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-5 text-sm text-muted">
 
-        <p className="mt-3 text-muted">
-          شناسه سانس: {session.id}
-        </p>
+          <span className="flex items-center gap-2">
+            <MapPin
+              size={18}
+              className="text-secondary"
+              aria-hidden="true"
+            />
+            {event.venue}
+          </span>
 
-        {!session.available ? (
-          <p className="mt-6 font-medium text-error">
+          <span className="flex items-center gap-2">
+            <CalendarDays
+              size={18}
+              className="text-secondary"
+              aria-hidden="true"
+            />
+            <time dateTime={session.date}>
+              {formattedDate}
+            </time>
+          </span>
+
+          <span className="flex items-center gap-2">
+            <Clock3
+              size={18}
+              className="text-secondary"
+              aria-hidden="true"
+            />
+            <time dateTime={session.time}>
+              {session.time}
+            </time>
+          </span>
+
+        </div>
+
+      </header>
+
+      {/* Booking steps */}
+      <nav
+        aria-label="مراحل رزرو"
+        className="mb-10 rounded-card border border-border bg-surface/50 p-4 sm:p-6"
+      >
+
+        <ol className="grid grid-cols-3 gap-3">
+
+          <li className="flex flex-col items-center gap-2 text-center">
+
+            <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
+              <Check
+                size={19}
+                aria-hidden="true"
+              />
+            </span>
+
+            <span className="text-xs text-muted sm:text-sm">
+              انتخاب سانس
+            </span>
+
+          </li>
+
+          <li
+            aria-current="step"
+            className="flex flex-col items-center gap-2 text-center"
+          >
+
+            <span className="grid size-10 place-items-center rounded-full bg-primary font-brand font-bold text-primary-foreground">
+              02
+            </span>
+
+            <span className="text-xs font-bold text-primary sm:text-sm">
+              انتخاب صندلی
+            </span>
+
+          </li>
+
+          <li className="flex flex-col items-center gap-2 text-center">
+
+            <span className="grid size-10 place-items-center rounded-full border border-border font-brand text-muted">
+              03
+            </span>
+
+            <span className="text-xs text-muted sm:text-sm">
+              تأیید رزرو
+            </span>
+
+          </li>
+
+        </ol>
+
+      </nav>
+
+      {/* Session availability */}
+      {session.available ? (
+        <SeatSelection
+          key={sessionId}
+          sessionId={sessionId}
+          seats={seats}
+        />
+      ) : (
+        <section className="glass rounded-card p-10 text-center">
+
+          <h2 className="text-2xl font-bold text-error">
             ظرفیت این سانس تکمیل شده است.
-          </p>
-        ) : (
-          <p className="mt-6 text-sm leading-8 text-muted">
-            نقشه تعاملی سالن و امکان انتخاب صندلی
-            در مرحله بعد به این صفحه اضافه خواهد شد.
-          </p>
-        )}
+          </h2>
 
-        <Link
-          href={`/events/${event.slug}`}
-          className="mt-8 inline-flex rounded-full border border-secondary/30 px-6 py-3 text-sm hover:border-primary"
-        >
-          بازگشت به جزئیات رویداد
-        </Link>
+          <p className="mt-4 text-sm text-muted">
+            لطفاً سانس دیگری را انتخاب کن.
+          </p>
 
-      </div>
+          <Link
+            href={`/events/${event.slug}`}
+            className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground"
+          >
+            انتخاب سانس دیگر
+          </Link>
+
+        </section>
+      )}
+
     </main>
   );
 }
