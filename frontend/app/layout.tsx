@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 
 import "@fontsource-variable/vazirmatn";
@@ -25,7 +24,6 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl">
       <body className="antialiased">
-
         <a
           href="#main-content"
           className="
@@ -40,15 +38,13 @@ export default function RootLayout({
             focus:px-4
             focus:py-3
             focus:text-primary-foreground
-          "
-        >
+          ">
           رفتن به محتوای اصلی
         </a>
 
         <Header />
 
         {children}
-
       </body>
     </html>
   );
