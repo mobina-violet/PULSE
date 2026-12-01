@@ -1,16 +1,19 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import {
-  getBookingContext,
-  MAX_SEATS,
-  seatTierLabels,
-} from "@/features/booking/data/seats-data";
+  ArrowRight,
+  ArrowUpLeft,
+  CreditCard,
+  Ticket,
+} from "lucide-react";
+
+import { validateBooking } from "@/features/booking/lib/validate-booking";
+import { seatTierLabels } from "@/features/booking/data/seats-data";
 
 export const metadata: Metadata = {
-  title: "بررسی رزرو",
+  title: "بررسی نهایی رزرو",
   robots: {
     index: false,
     follow: false,
@@ -35,93 +38,110 @@ export default async function ReviewPage({
   const { sessionId } = await params;
   const query = await searchParams;
 
-  const booking = getBookingContext(sessionId);
-
-  if (!booking) {
-    notFound();
-  }
-
-  const { event, session, seats } = booking;
-
-  const selectedIds =
-    typeof query.seats === "string"
-      ? query.seats.split(",").filter(Boolean)
-      : [];
-
-  const selectedSeats = seats.filter(
-    (seat) =>
-      selectedIds.includes(seat.id) &&
-      seat.status === "available",
-  );
-
-  const isValid =
-    session.available &&
-    selectedIds.length > 0 &&
-    selectedIds.length <= MAX_SEATS &&
-    new Set(selectedIds).size === selectedIds.length &&
-    selectedSeats.length === selectedIds.length;
-
-  const totalPrice = selectedSeats.reduce(
-    (total, seat) => total + seat.price,
-    0,
+  const booking = validateBooking(
+    sessionId,
+    query.seats,
   );
 
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="container-pulse min-h-screen py-16"
+      className="container-pulse min-h-[75svh] py-10 sm:py-16"
     >
-      <section
-        aria-labelledby="review-heading"
-        className="glass mx-auto max-w-xl rounded-card p-6 sm:p-10"
-      >
+      <div className="mx-auto max-w-2xl">
 
-        <p
-          lang="en"
-          className="mb-4 font-brand text-xs text-secondary"
+        <Link
+          href={`/booking/${sessionId}`}
+          className="mb-8 inline-flex items-center gap-2 text-sm text-muted hover:text-primary"
         >
-          REVIEW YOUR EXPERIENCE
-        </p>
+          <ArrowRight size={17} aria-hidden="true" />
+          بازگشت به انتخاب صندلی
+        </Link>
 
-        <h1
-          id="review-heading"
-          className="text-3xl font-black"
-        >
-          بررسی نهایی انتخاب‌ها
-        </h1>
+        <header className="mb-8">
 
-        {isValid ? (
-          <>
+          <p
+            lang="en"
+            className="mb-3 font-brand text-xs tracking-widest text-secondary"
+          >
+            CHECKOUT / 03
+          </p>
 
-            <p className="mt-5 font-bold">
-              {event.title}
+          <h1 className="text-3xl font-black">
+            بررسی نهایی رزرو
+          </h1>
+
+          <p className="mt-3 text-sm text-muted">
+            پیش از پرداخت، اطلاعات سفارش را بررسی کن.
+          </p>
+
+        </header>
+
+        {!booking ? (
+          <section className="rounded-card border border-error/30 bg-surface p-6">
+
+            <h2 className="font-bold text-error">
+              اطلاعات رزرو معتبر نیست.
+            </h2>
+
+            <p className="mt-3 text-sm text-muted">
+              لطفاً سانس و صندلی‌های خود را دوباره انتخاب کن.
             </p>
 
-            <p className="mt-2 text-sm text-muted">
-              سانس {session.time}
-            </p>
+          </section>
+        ) : (
+          <section className="rounded-card border border-border bg-surface p-5 sm:p-8">
 
-            <ul className="mt-6 space-y-3">
+            {/* Event information */}
+            <div className="flex items-center gap-4 border-b border-border pb-6">
 
-              {selectedSeats.map((seat) => (
+              <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <Ticket size={27} aria-hidden="true" />
+              </span>
+
+              <div>
+
+                <h2 className="text-xl font-black">
+                  {booking.event.title}
+                </h2>
+
+                <p className="mt-2 text-sm text-muted">
+                  {booking.event.venue} · سانس{" "}
+                  {booking.session.time}
+                </p>
+
+              </div>
+
+            </div>
+
+            {/* Selected seats */}
+            <h3 className="mb-4 mt-6 text-sm font-bold">
+              صندلی‌های انتخاب‌شده
+            </h3>
+
+            <ul className="space-y-3">
+
+              {booking.selectedSeats.map((seat) => (
                 <li
                   key={seat.id}
                   className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/50 p-4"
                 >
 
-                  <span>
+                  <div className="flex items-center gap-3">
+
                     <span
                       dir="ltr"
-                      className="font-brand text-primary"
+                      className="font-brand font-bold text-primary"
                     >
                       {seat.id}
                     </span>
 
-                    <span className="ms-3 text-xs text-muted">
+                    <span className="text-xs text-muted">
                       {seatTierLabels[seat.tier]}
                     </span>
-                  </span>
+
+                  </div>
 
                   <span className="text-sm">
                     {seat.price.toLocaleString("fa-IR")}
@@ -133,45 +153,82 @@ export default async function ReviewPage({
 
             </ul>
 
+            {/* Order total */}
             <div className="mt-6 border-t border-border pt-6">
 
-              <p className="text-sm text-muted">
-                مبلغ کل
-              </p>
+              <div className="flex justify-between gap-3 text-sm text-muted">
 
-              <p className="mt-2 text-3xl font-black text-primary">
-                {totalPrice.toLocaleString("fa-IR")}
-                {" "}تومان
-              </p>
+                <span>تعداد بلیت</span>
+
+                <span>
+                  {booking.selectedSeats.length.toLocaleString("fa-IR")}
+                  {" "}عدد
+                </span>
+
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+
+                <span className="font-bold">
+                  مبلغ قابل پرداخت
+                </span>
+
+                <span className="text-2xl font-black text-primary">
+                  {booking.totalPrice.toLocaleString("fa-IR")}
+                  <span className="ms-2 text-xs">
+                    تومان
+                  </span>
+                </span>
+
+              </div>
 
             </div>
 
-            <p className="mt-6 text-sm leading-8 text-muted">
-              انتخاب‌ها بررسی شدند.
-              در این نسخه هنوز رزرو نهایی و پرداخت
-              انجام نمی‌شود.
+            {/* Payment method */}
+            <div className="mt-8 rounded-2xl border border-secondary/30 bg-secondary/5 p-4">
+
+              <div className="flex items-center gap-3">
+
+                <CreditCard
+                  className="text-secondary"
+                  aria-hidden="true"
+                />
+
+                <div>
+
+                  <p className="text-sm font-bold">
+                    درگاه پرداخت آزمایشی
+                  </p>
+
+                  <p
+                    lang="en"
+                    className="mt-1 font-brand text-xs text-muted"
+                  >
+                    PULSE PAY
+                  </p>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <Link
+              href={`/booking/${sessionId}/payment?${booking.query}`}
+              className="mt-6 flex min-h-14 items-center justify-center gap-3 rounded-full bg-primary px-5 font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+            >
+              ورود به درگاه پرداخت
+              <ArrowUpLeft size={20} aria-hidden="true" />
+            </Link>
+
+            <p className="mt-4 text-center text-xs text-muted">
+              هیچ پرداخت واقعی انجام نخواهد شد.
             </p>
 
-          </>
-        ) : (
-          <p
-            role="alert"
-            className="mt-6 text-sm leading-8 text-error"
-          >
-            اطلاعات انتخاب صندلی معتبر نیست
-            یا سانس موردنظر قابل رزرو نیست.
-            لطفاً دوباره صندلی انتخاب کن.
-          </p>
+          </section>
         )}
 
-        <Link
-          href={`/booking/${sessionId}`}
-          className="mt-8 inline-flex rounded-full border border-border px-6 py-3 text-sm hover:border-secondary"
-        >
-          بازگشت به انتخاب صندلی
-        </Link>
-
-      </section>
+      </div>
     </main>
   );
 }
