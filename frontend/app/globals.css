@@ -1,0 +1,115 @@
+
+@import "tailwindcss";
+
+
+
+:root {
+  color-scheme: dark;
+
+  /* Core colors */
+  --background: #0d0b14;
+  --surface: #1b1728;
+  --surface-hover: #252036;
+  --foreground: #f5f3ff;
+
+  /* Brand colors */
+  --primary: #d9fa65;
+  --primary-hover: #c8eb4f;
+  --primary-foreground: #0d0b14;
+  --secondary: #a78bfa;
+
+  /* UI colors */
+  --muted: #a9a3b8;
+  --border: #342c46;
+
+  /* Semantic colors */
+  --success: #4ade80;
+  --error: #fb7185;
+  --warning: #fbbf24;
+
+  /* Typography */
+  --font-persian: "Vazirmatn Variable", sans-serif;
+  --font-english: "Space Grotesk Variable", sans-serif;
+}
+
+/* Tailwind CSS v4 Theme*/
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-foreground: var(--foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --color-warning: var(--warning);
+
+  --font-sans: var(--font-persian);
+  --font-brand: var(--font-english);
+
+  --radius-card: 1.5rem;
+  --radius-button: 9999px;
+}
+
+/* Base Styles */
+
+@layer base {
+  html {
+    min-height: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-persian);
+    line-height: 1.8;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+  }
+}
+
+/* Custom Utilities*/
+
+@utility container-pulse {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 4rem);
+}
+
+@utility glass {
+  background: rgb(27 23 40 / 70%);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+
+@utility text-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--foreground),
+    var(--secondary)
+  );
+  background-clip: text;
+  color: transparent;
+}
