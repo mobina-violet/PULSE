@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-
+import { FavoriteButton } from "@/features/account/components/favorite-button";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -140,7 +140,9 @@ export default async function EventDetails({ params }: EventDetailsProps) {
               <MapPin size={18} className="text-secondary" aria-hidden="true" />
               {city} · {event.venue}
             </span>
-
+            <div className="mt-6">
+              <FavoriteButton slug={event.slug} />
+            </div>
             <span className="flex items-center gap-2">
               <CalendarDays
                 size={18}

@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { ArrowUpLeft } from "lucide-react";
 
@@ -14,27 +13,19 @@ export function FeaturedEvents() {
     <section
       id="events"
       aria-labelledby="featured-heading"
-      className="container-pulse scroll-mt-32 py-12 sm:py-20"
-    >
+      className="container-pulse scroll-mt-32 py-12 sm:py-20">
       {/* Section heading */}
       <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
         <div>
           <p
             lang="en"
-            className="mb-3 font-brand text-xs tracking-widest text-secondary"
-          >
+            className="mb-3 font-brand text-xs tracking-widest text-secondary">
             FEEL THE MOMENT — 03
           </p>
 
-          <h2
-            id="featured-heading"
-            className="text-3xl font-black sm:text-4xl"
-          >
+          <h2 id="featured-heading" className="text-3xl font-black sm:text-4xl">
             روی موج
-
-            <span className="ms-2 text-primary">
-              رویدادها
-            </span>
+            <span className="ms-2 text-primary">رویدادها</span>
           </h2>
 
           <p className="mt-4 text-sm text-muted">
@@ -44,10 +35,8 @@ export function FeaturedEvents() {
 
         <Link
           href="/events"
-          className="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-secondary transition-colors hover:text-primary"
-        >
+          className="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-secondary transition-colors hover:text-primary">
           مشاهده همه رویدادها
-
           <ArrowUpLeft
             size={18}
             aria-hidden="true"
@@ -73,12 +62,7 @@ export function FeaturedEvents() {
       </div>
 
       <p className="mt-3 text-xs text-muted sm:hidden">
-        برای مشاهده رویدادهای بیشتر،
-        کارت‌ها را ورق بزن.
-      </p>
-
-      <p className="mt-4 text-xs text-muted">
-        رویدادهای نمایشی نسخه آزمایشی پالس
+        برای مشاهده رویدادهای بیشتر، کارت‌ها را ورق بزن.
       </p>
     </section>
   );
