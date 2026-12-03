@@ -153,7 +153,7 @@ export function Footer() {
             dir="ltr"
             className="font-brand text-xs text-muted"
           >
-            © {new Date().getFullYear()} PULSE
+            © 2026 PULSE
           </p>
 
           <p className="text-xs text-muted">

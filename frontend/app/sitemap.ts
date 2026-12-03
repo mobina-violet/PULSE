@@ -1,30 +1,20 @@
-
 import type { MetadataRoute } from "next";
-
 import { siteConfig } from "@/config/site";
 
-
-export default function robots(): MetadataRoute.Robots {
-
+export default function sitemap(): MetadataRoute.Sitemap {
   if (!siteConfig.allowIndexing) {
-
-    return {
-      rules: {
-        userAgent: "*",
-        allow: "/",
-      },
-    };
-
+    return [];
   }
 
-  return {
-
-    rules: {
-      userAgent: "*",
-      allow: "/",
+  return [
+    {
+      url: siteConfig.url,
     },
-
-    sitemap: `${siteConfig.url}/sitemap.xml`,
-
-  };
+    {
+      url: `${siteConfig.url}/events`,
+    },
+    {
+      url: `${siteConfig.url}/about`,
+    },
+  ];
 }
