@@ -21,9 +21,17 @@ export class ApiError extends Error {
 }
 
 
+// Request Options
+type ApiRequestOptions = {
+  method?: "GET" | "POST";
+  body?: unknown;
+};
+
+
 // Base API Request
 async function apiRequest<T>(
   path: string,
+  options: ApiRequestOptions = {},
 ): Promise<T> {
 
   if (!API_URL) {
@@ -35,11 +43,22 @@ async function apiRequest<T>(
   const response = await fetch(
     `${API_URL.replace(/\/+$/, "")}${path}`,
     {
-      method: "GET",
+      method: options.method ?? "GET",
+
       cache: "no-store",
+
       headers: {
         Accept: "application/json",
+
+        ...(options.body !== undefined
+          ? { "Content-Type": "application/json" }
+          : {}),
       },
+
+      body:
+        options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
     },
   );
 
@@ -54,7 +73,7 @@ async function apiRequest<T>(
 }
 
 
-// Event Filters Type
+// Event Filters
 export type EventFilters = {
   q?: string;
   category?: string;
@@ -63,7 +82,7 @@ export type EventFilters = {
 };
 
 
-// Session Details Type
+// Session Details
 export type SessionDetails = {
   event: Event;
   session: EventSession;
@@ -81,6 +100,21 @@ export type ApiSeat = {
   price: number;
 
   status: "available" | "reserved";
+};
+
+
+// Booking Quote Request
+export type BookingQuoteRequest = {
+  sessionId: string;
+  seats: string[];
+};
+
+
+// Booking Quote Response
+export type BookingQuoteResponse = {
+  sessionId: string;
+  seats: ApiSeat[];
+  totalPrice: number;
 };
 
 
@@ -152,5 +186,20 @@ export function getSeats(
 
   return apiRequest<ApiSeat[]>(
     `/api/v1/sessions/${encodeURIComponent(sessionId)}/seats`,
+  );
+}
+
+
+// Get Booking Quote
+export function getBookingQuote(
+  payload: BookingQuoteRequest,
+): Promise<BookingQuoteResponse> {
+
+  return apiRequest<BookingQuoteResponse>(
+    "/api/v1/bookings/quote",
+    {
+      method: "POST",
+      body: payload,
+    },
   );
 }

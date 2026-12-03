@@ -1,27 +1,32 @@
 
 import {
-  getBookingContext,
-  MAX_SEATS,
-} from "../data/seats-data";
+  ApiError,
+  getBookingQuote,
+  getSession,
+} from "@/lib/api";
 
-export function validateBooking(
+import { MAX_SEATS } from "../data/seats-data";
+
+
+export async function validateBooking(
   sessionId: string,
   rawSeats: unknown,
 ) {
-  const booking = getBookingContext(sessionId);
 
-  if (!booking || !booking.session.available) {
-    return null;
-  }
-
+  // Validate input type
   if (typeof rawSeats !== "string") {
     return null;
   }
 
+
+  // Convert selected seats to array
   const selectedIds = rawSeats
     .split(",")
+    .map((seat) => seat.trim())
     .filter(Boolean);
 
+
+  // Validate seat count
   if (
     selectedIds.length === 0 ||
     selectedIds.length > MAX_SEATS
@@ -29,36 +34,62 @@ export function validateBooking(
     return null;
   }
 
+
+  // Prevent duplicate seats
   const uniqueIds = new Set(selectedIds);
 
   if (uniqueIds.size !== selectedIds.length) {
     return null;
   }
 
-  const selectedSeats = booking.seats.filter(
-    (seat) =>
-      uniqueIds.has(seat.id) &&
-      seat.status === "available",
-  );
 
-  if (selectedSeats.length !== selectedIds.length) {
-    return null;
+  try {
+
+    // Get validated seats and price from Python
+    const quote = await getBookingQuote({
+      sessionId,
+      seats: selectedIds,
+    });
+
+
+    // Get event and session details
+    const booking = await getSession(sessionId);
+
+
+    if (!booking.session.available) {
+      return null;
+    }
+
+
+    const query = new URLSearchParams({
+      seats: selectedIds.join(","),
+    }).toString();
+
+
+    return {
+      event: booking.event,
+
+      session: booking.session,
+
+      selectedIds,
+
+      selectedSeats: quote.seats,
+
+      totalPrice: quote.totalPrice,
+
+      query,
+    };
+
+  } catch (error) {
+
+    if (
+      error instanceof ApiError &&
+      [404, 409, 422].includes(error.status)
+    ) {
+      return null;
+    }
+
+    throw error;
+
   }
-
-  const totalPrice = selectedSeats.reduce(
-    (total, seat) => total + seat.price,
-    0,
-  );
-
-  const query = new URLSearchParams({
-    seats: selectedIds.join(","),
-  }).toString();
-
-  return {
-    ...booking,
-    selectedIds,
-    selectedSeats,
-    totalPrice,
-    query,
-  };
 }
