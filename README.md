@@ -1,4 +1,3 @@
-
 # PULSE — Event Booking Platform
 
 > Feel the moment.
@@ -10,6 +9,12 @@ and cultural experiences.
 The project demonstrates a complete booking workflow,
 from event discovery and seat selection to simulated
 payment, persistent reservations, and digital tickets.
+
+# PULSE — Event Booking Platform
+
+> Feel the moment.
+
+![PULSE Website Preview](docs/screenshots/pulse-preview.png)
 
 ## Features
 
@@ -56,11 +61,11 @@ payment, persistent reservations, and digital tickets.
 ## Architecture
 
 Browser
-  -> Next.js Application
-  -> Server Components and Server Actions
-  -> FastAPI REST API
-  -> SQLAlchemy ORM
-  -> SQLite Database
+-> Next.js Application
+-> Server Components and Server Actions
+-> FastAPI REST API
+-> SQLAlchemy ORM
+-> SQLite Database
 
 Authentication tokens are stored in HttpOnly cookies.
 Booking validation and database transactions are
