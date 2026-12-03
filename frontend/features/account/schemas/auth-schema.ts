@@ -1,31 +1,33 @@
-
 import { z } from "zod";
 
 export const DEMO_PHONE = "09000000000";
-export const DEMO_OTP = "123456";
 
+
+// Phone Validation
 export const phoneSchema = z.object({
-  phone: z
-    .string()
-    .refine(
-      (value) => value === DEMO_PHONE,
-      "از شماره آزمایشی نمایش داده‌شده استفاده کن.",
-    ),
+
+  phone: z.string().regex(
+    /^09000000000$/,
+    "از شماره آزمایشی استفاده کن.",
+  ),
+
 });
 
+
+// OTP Validation
 export const otpSchema = z.object({
-  otp: z
-    .string()
-    .refine(
-      (value) => value === DEMO_OTP,
-      "کد تأیید آزمایشی صحیح نیست.",
-    ),
+
+  otp: z.string().regex(
+    /^[0-9]{6}$/,
+    "کد ورود باید شش رقمی باشد.",
+  ),
+
 });
 
-export type PhoneFormValues = z.infer<
-  typeof phoneSchema
->;
 
-export type OtpFormValues = z.infer<
-  typeof otpSchema
->;
+// Form Types
+export type PhoneFormValues =
+  z.output<typeof phoneSchema>;
+
+export type OtpFormValues =
+  z.output<typeof otpSchema>;

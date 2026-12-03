@@ -14,6 +14,9 @@ import {
 import { validateBooking } from "@/features/booking/lib/validate-booking";
 import { submitDemoPayment } from "@/features/booking/actions/payment-actions";
 
+import { getCurrentUser } from "@/lib/auth";
+
+
 export const metadata: Metadata = {
   title: "درگاه پرداخت آزمایشی",
   robots: {
@@ -21,6 +24,7 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
+
 
 type PaymentPageProps = {
   params: Promise<{
@@ -40,31 +44,50 @@ async function PaymentContent({
 }: PaymentPageProps) {
 
   const { sessionId } = await params;
+
   const query = await searchParams;
 
-  const encodedSessionId = encodeURIComponent(sessionId);
+  const encodedSessionId =
+    encodeURIComponent(sessionId);
 
-  // Validate booking with Python
+
+  // Authentication Check
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+
+  // Validate Booking with Python
   const booking = await validateBooking(
     sessionId,
     query.seats,
   );
 
+
   if (!booking) {
-    redirect(`/booking/${encodedSessionId}/review`);
+    redirect(
+      `/booking/${encodedSessionId}/review`,
+    );
   }
 
+
+  // Bind Payment Server Action
   const paymentAction = submitDemoPayment.bind(
     null,
     sessionId,
   );
 
+
   return (
+
     <main
       id="main-content"
       tabIndex={-1}
       className="container-pulse min-h-[85svh] py-10 sm:py-16"
     >
+
       <div className="mx-auto max-w-lg">
 
         {/* Gateway Identity */}
@@ -85,6 +108,8 @@ async function PaymentContent({
 
         </header>
 
+
+        {/* Payment Card */}
         <section className="rounded-card border border-secondary/30 bg-surface p-6 sm:p-8">
 
           {/* Demo Payment Notice */}
@@ -103,6 +128,7 @@ async function PaymentContent({
 
           </div>
 
+
           <h1 className="text-2xl font-black">
             پرداخت سفارش
           </h1>
@@ -111,10 +137,37 @@ async function PaymentContent({
             اطلاعات تراکنش آزمایشی
           </p>
 
+
+          {/* Authenticated User */}
+          <div className="mt-5 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+
+            <ShieldCheck
+              size={20}
+              className="shrink-0 text-primary"
+              aria-hidden="true"
+            />
+
+            <div>
+
+              <p className="text-xs text-muted">
+                حساب کاربری تأییدشده
+              </p>
+
+              <p className="mt-1 text-sm font-bold">
+                {user.name || "کاربر پالس"}
+              </p>
+
+            </div>
+
+          </div>
+
+
           {/* Payment Details */}
           <dl className="my-8 space-y-5 border-y border-border py-6">
 
+            {/* Merchant */}
             <div className="flex justify-between gap-3 text-sm">
+
               <dt className="text-muted">
                 پذیرنده
               </dt>
@@ -122,8 +175,11 @@ async function PaymentContent({
               <dd className="font-bold">
                 PULSE
               </dd>
+
             </div>
 
+
+            {/* Event */}
             <div className="flex justify-between gap-3 text-sm">
 
               <dt className="text-muted">
@@ -136,6 +192,22 @@ async function PaymentContent({
 
             </div>
 
+
+            {/* Session */}
+            <div className="flex justify-between gap-3 text-sm">
+
+              <dt className="text-muted">
+                ساعت سانس
+              </dt>
+
+              <dd>
+                {booking.session.time}
+              </dd>
+
+            </div>
+
+
+            {/* Selected Seats */}
             <div className="flex justify-between gap-3 text-sm">
 
               <dt className="text-muted">
@@ -148,6 +220,23 @@ async function PaymentContent({
 
             </div>
 
+
+            {/* Ticket Count */}
+            <div className="flex justify-between gap-3 text-sm">
+
+              <dt className="text-muted">
+                تعداد بلیت
+              </dt>
+
+              <dd>
+                {booking.selectedIds.length.toLocaleString("fa-IR")}
+                {" "}عدد
+              </dd>
+
+            </div>
+
+
+            {/* Total Price */}
             <div className="flex flex-wrap items-center justify-between gap-3">
 
               <dt className="text-sm font-bold">
@@ -167,6 +256,7 @@ async function PaymentContent({
             </div>
 
           </dl>
+
 
           {/* Demo Card */}
           <div className="mb-6 rounded-2xl border border-border bg-background p-5">
@@ -188,6 +278,7 @@ async function PaymentContent({
 
             </div>
 
+
             <p
               dir="ltr"
               className="font-brand text-center text-sm tracking-widest text-muted"
@@ -195,11 +286,13 @@ async function PaymentContent({
               XXXX · XXXX · XXXX · XXXX
             </p>
 
+
             <p className="mt-4 text-center text-xs text-muted">
               کارت آزمایشی — بدون اطلاعات بانکی
             </p>
 
           </div>
+
 
           {/* Payment Actions */}
           <form
@@ -207,26 +300,33 @@ async function PaymentContent({
             className="space-y-3"
           >
 
+            {/* Selected Seat IDs */}
             <input
               type="hidden"
               name="seats"
               value={booking.selectedIds.join(",")}
             />
 
+
+            {/* Submit Payment */}
             <button
               type="submit"
               name="outcome"
               value="success"
               className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-primary px-4 font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
             >
+
               پرداخت آزمایشی
 
               <ArrowUpLeft
                 size={20}
                 aria-hidden="true"
               />
+
             </button>
 
+
+            {/* Cancel Payment */}
             <button
               type="submit"
               name="outcome"
@@ -238,8 +338,17 @@ async function PaymentContent({
 
           </form>
 
+
+          {/* Payment Notice */}
+          <p className="mt-5 text-center text-xs leading-6 text-muted">
+            در صورت موفقیت پرداخت آزمایشی، سفارش
+            در حساب کاربری شما ثبت خواهد شد.
+          </p>
+
         </section>
 
+
+        {/* Return to Review */}
         <Link
           href={`/booking/${encodedSessionId}/review?${booking.query}`}
           className="mt-6 block text-center text-sm text-muted hover:text-primary"
@@ -248,7 +357,9 @@ async function PaymentContent({
         </Link>
 
       </div>
+
     </main>
+
   );
 }
 
@@ -257,48 +368,68 @@ async function PaymentContent({
 function PaymentSkeleton() {
 
   return (
+
     <main
       id="main-content"
       tabIndex={-1}
       className="container-pulse min-h-[85svh] py-10 sm:py-16"
     >
+
       <div
         role="status"
         className="mx-auto max-w-lg motion-safe:animate-pulse"
       >
 
+        {/* Gateway Header */}
         <div className="mb-8 h-8 w-32 rounded bg-white/10" />
 
+
+        {/* Payment Card Skeleton */}
         <section className="space-y-6 rounded-card border border-border bg-surface p-6 sm:p-8">
 
           <div className="h-16 rounded-2xl bg-secondary/10" />
 
           <div className="h-8 w-1/2 rounded bg-white/10" />
 
+          <div className="h-16 rounded-xl border border-primary/10 bg-primary/5" />
+
+
+          {/* Payment Details Skeleton */}
           <div className="space-y-5 border-y border-border py-6">
 
             <div className="h-4 w-full rounded bg-white/10" />
 
             <div className="h-4 w-3/4 rounded bg-white/10" />
 
+            <div className="h-4 w-2/3 rounded bg-white/10" />
+
+            <div className="h-4 w-1/2 rounded bg-white/10" />
+
             <div className="h-7 w-1/2 rounded bg-white/10" />
 
           </div>
 
+
+          {/* Demo Card Skeleton */}
           <div className="h-32 rounded-2xl bg-background" />
 
+
+          {/* Buttons Skeleton */}
           <div className="h-14 rounded-full bg-primary/10" />
 
           <div className="h-12 rounded-full border border-border" />
 
         </section>
 
+
         <span className="sr-only">
           در حال دریافت اطلاعات پرداخت...
         </span>
 
       </div>
+
     </main>
+
   );
 }
 
@@ -310,6 +441,7 @@ export default function PaymentPage({
 }: PaymentPageProps) {
 
   return (
+
     <Suspense fallback={<PaymentSkeleton />}>
 
       <PaymentContent
@@ -318,5 +450,6 @@ export default function PaymentPage({
       />
 
     </Suspense>
+
   );
 }

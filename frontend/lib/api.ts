@@ -25,11 +25,12 @@ export class ApiError extends Error {
 type ApiRequestOptions = {
   method?: "GET" | "POST";
   body?: unknown;
+  token?: string;
 };
 
 
 // Base API Request
-async function apiRequest<T>(
+export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
@@ -50,8 +51,16 @@ async function apiRequest<T>(
       headers: {
         Accept: "application/json",
 
+        ...(options.token
+          ? {
+              Authorization: `Bearer ${options.token}`,
+            }
+          : {}),
+
         ...(options.body !== undefined
-          ? { "Content-Type": "application/json" }
+          ? {
+              "Content-Type": "application/json",
+            }
           : {}),
       },
 

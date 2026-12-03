@@ -2,12 +2,9 @@
 import sqlite3
 
 from fastapi import HTTPException
-
 from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
-
-from app.models.account import UserModel
 
 from app.models.booking import (
     BookingModel,
@@ -16,6 +13,7 @@ from app.models.booking import (
 )
 
 from app.models.event import (
+    EventModel,
     EventSessionModel,
     SessionSeatModel
 )
@@ -24,39 +22,15 @@ from app.repositories.event_repository import list_seats
 
 from app.schemas.booking import (
     BookingCreateRequest,
-    BookingCreateResponse
+    BookingCreateResponse,
+    BookingReadResponse
 )
-
-
-DEMO_PHONE = "09000000000"
-
-
-def get_or_create_demo_user(
-    db: Session
-) -> UserModel:
-
-    statement = select(UserModel).where(
-        UserModel.phone == DEMO_PHONE
-    )
-
-    user = db.scalar(statement)
-
-    if user is None:
-
-        user = UserModel(
-            phone=DEMO_PHONE,
-            name="PULSE Demo User"
-        )
-
-        db.add(user)
-        db.flush()
-
-    return user
 
 
 def create_booking(
     db: Session,
-    payload: BookingCreateRequest
+    payload: BookingCreateRequest,
+    user_id: int
 ) -> BookingCreateResponse:
 
     selected_ids = set(payload.seats)
@@ -68,7 +42,6 @@ def create_booking(
         )
 
     try:
-
         with db.begin():
 
             seat_table = SessionSeatModel.__table__
@@ -111,7 +84,7 @@ def create_booking(
                 if not session.available:
                     raise HTTPException(
                         status_code=409,
-                        detail="Session is unavailable"
+                        detail="Session unavailable"
                     )
 
                 existing_seats = list_seats(
@@ -123,12 +96,12 @@ def create_booking(
                 if len(existing_seats) != len(selected_ids):
                     raise HTTPException(
                         status_code=422,
-                        detail="Invalid seat selection"
+                        detail="Invalid seats"
                     )
 
                 raise HTTPException(
                     status_code=409,
-                    detail="Some seats are no longer available"
+                    detail="Seats are no longer available"
                 )
 
             selected_seats = list_seats(
@@ -137,15 +110,12 @@ def create_booking(
                 seat_codes=selected_ids
             )
 
-            user = get_or_create_demo_user(db)
-
             total_price = sum(
-                seat.price
-                for seat in selected_seats
+                seat.price for seat in selected_seats
             )
 
             booking = BookingModel(
-                user_id=user.id,
+                user_id=user_id,
                 session_id=payload.sessionId,
                 total_price=total_price,
                 status="confirmed"
@@ -156,23 +126,23 @@ def create_booking(
 
             for seat in selected_seats:
 
-                booking_seat = BookingSeatModel(
-                    booking_id=booking.id,
-                    session_id=payload.sessionId,
-                    seat_code=seat.seat_code,
-                    price=seat.price
+                db.add(
+                    BookingSeatModel(
+                        booking_id=booking.id,
+                        session_id=payload.sessionId,
+                        seat_code=seat.seat_code,
+                        price=seat.price
+                    )
                 )
 
-                db.add(booking_seat)
-
-            payment = PaymentModel(
-                booking_id=booking.id,
-                amount=total_price,
-                status="succeeded",
-                mode="simulation"
+            db.add(
+                PaymentModel(
+                    booking_id=booking.id,
+                    amount=total_price,
+                    status="succeeded",
+                    mode="simulation"
+                )
             )
-
-            db.add(payment)
 
             response = BookingCreateResponse(
                 bookingId=booking.id,
@@ -203,8 +173,81 @@ def create_booking(
         ):
             raise HTTPException(
                 status_code=503,
-                detail="Database is busy. Please try again.",
+                detail="Database is busy",
                 headers={"Retry-After": "1"}
             ) from error
 
         raise
+
+
+def get_user_bookings(
+    db: Session,
+    user_id: int,
+    booking_id: int | None = None
+) -> list[BookingReadResponse]:
+
+    statement = (
+        select(
+            BookingModel,
+            EventSessionModel,
+            EventModel
+        )
+        .select_from(BookingModel)
+        .join(
+            EventSessionModel,
+            BookingModel.session_id == EventSessionModel.id
+        )
+        .join(
+            EventModel,
+            EventSessionModel.event_id == EventModel.id
+        )
+        .join(
+            PaymentModel,
+            PaymentModel.booking_id == BookingModel.id
+        )
+        .where(
+            BookingModel.user_id == user_id,
+            BookingModel.status == "confirmed",
+            PaymentModel.status == "succeeded",
+            PaymentModel.mode == "simulation"
+        )
+        .order_by(BookingModel.id.desc())
+    )
+
+    if booking_id is not None:
+
+        statement = statement.where(
+            BookingModel.id == booking_id
+        )
+
+    rows = db.execute(statement).all()
+
+    bookings = []
+
+    for booking, session, event in rows:
+
+        seats = db.scalars(
+            select(BookingSeatModel.seat_code)
+            .where(
+                BookingSeatModel.booking_id == booking.id
+            )
+            .order_by(BookingSeatModel.seat_code)
+        ).all()
+
+        bookings.append(
+            BookingReadResponse(
+                bookingId=booking.id,
+                sessionId=session.id,
+                seats=list(seats),
+                totalPrice=booking.total_price,
+                status="confirmed",
+                paymentStatus="succeeded",
+                paymentMode="simulation",
+                eventTitle=event.title,
+                venue=event.venue,
+                date=session.date,
+                time=session.time
+            )
+        )
+
+    return bookings

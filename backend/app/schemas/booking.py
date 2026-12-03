@@ -1,4 +1,4 @@
-
+from datetime import date as Date
 from typing import Literal
 
 from pydantic import BaseModel
@@ -17,7 +17,12 @@ class BookingCreateResponse(BaseModel):
     totalPrice: int
 
     status: Literal["confirmed"]
-
     paymentStatus: Literal["succeeded"]
-
     paymentMode: Literal["simulation"]
+
+
+class BookingReadResponse(BookingCreateResponse):
+    eventTitle: str
+    venue: str
+    date: Date
+    time: str

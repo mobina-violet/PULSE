@@ -1,12 +1,11 @@
 
-import os
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.events import router as events_router
 from app.routers.bookings import router as bookings_router
 from app.routers.reservations import router as reservations_router
+from app.routers.auth import router as auth_router
 
 
 app = FastAPI(
@@ -27,20 +26,19 @@ app.add_middleware(
     allow_origins=origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"]
+    allow_headers=["Content-Type", "Authorization"]
 )
 
 
 app.include_router(events_router)
 app.include_router(bookings_router)
-
-
-if os.getenv("PULSE_ENABLE_DEMO_BOOKING") == "1":
-    app.include_router(reservations_router)
+app.include_router(auth_router)
+app.include_router(reservations_router)
 
 
 @app.get("/")
 def root():
+
     return {
         "message": "Welcome to PULSE API",
         "status": "online"
@@ -49,6 +47,7 @@ def root():
 
 @app.get("/health")
 def health_check():
+
     return {
         "status": "healthy"
     }

@@ -2,10 +2,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
-import {
-  validateBooking,
-} from "../lib/validate-booking";
+import { getAccessToken } from "@/lib/auth";
+import { createBooking } from "@/lib/booking";
+import { ApiError } from "@/lib/api";
+
+import { validateBooking } from "../lib/validate-booking";
 
 
 export async function submitDemoPayment(
@@ -13,54 +16,94 @@ export async function submitDemoPayment(
   formData: FormData,
 ) {
 
-  // Get form data
-  const rawSeats = formData.get("seats");
+  const token = await getAccessToken();
 
-  const outcome = formData.get("outcome");
+  if (!token) {
+    redirect("/login");
+  }
 
   const encodedSessionId =
     encodeURIComponent(sessionId);
 
+  const basePath = `/booking/${encodedSessionId}`;
 
-  // Validate booking with Python API
+  const outcome = formData.get("outcome");
+
+  const rawSeats = formData.get("seats");
+
+
+  if (
+    outcome !== "success" &&
+    outcome !== "cancelled"
+  ) {
+    redirect(`${basePath}/review`);
+  }
+
+
   const booking = await validateBooking(
     sessionId,
     rawSeats,
   );
 
 
-  // Invalid booking
   if (!booking) {
+    redirect(`${basePath}/review`);
+  }
+
+
+  // Cancelled payment
+  if (outcome === "cancelled") {
 
     redirect(
-      `/booking/${encodedSessionId}/review`,
+      `${basePath}/payment/result?status=cancelled&${booking.query}`,
     );
 
   }
 
 
-  // Validate payment outcome
-  if (
-    outcome !== "success" &&
-    outcome !== "cancelled"
-  ) {
+  // Successful simulated payment
+  let bookingId: number;
 
-    redirect(
-      `/booking/${encodedSessionId}/payment?${booking.query}`,
+  try {
+
+    const result = await createBooking(
+      {
+        sessionId,
+        seats: booking.selectedIds,
+      },
+      token,
     );
+
+    bookingId = result.bookingId;
+
+  } catch (error) {
+
+    if (error instanceof ApiError) {
+
+      if (error.status === 401) {
+        redirect("/login");
+      }
+
+      if ([404, 409, 422].includes(error.status)) {
+
+        redirect(
+          `${basePath}/review?${booking.query}`,
+        );
+
+      }
+
+    }
+
+    throw error;
 
   }
 
 
-  // Create result query parameters
-  const query = new URLSearchParams({
-    seats: booking.selectedIds.join(","),
-    status: outcome,
-  });
+  revalidatePath(basePath);
+  revalidatePath("/account");
 
 
-  // Redirect to demo payment result
   redirect(
-    `/booking/${encodedSessionId}/payment/result?${query.toString()}`,
+    `${basePath}/payment/result?bookingId=${bookingId}`,
   );
 }
