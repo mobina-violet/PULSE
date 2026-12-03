@@ -1,16 +1,31 @@
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
 
-from app.data.events_data import find_session
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    Depends
+)
+
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+
+from app.models.event import SessionSeatModel
 
 from app.schemas.event import (
+    Event,
+    EventSession,
     Seat,
     SessionDetails,
     BookingQuoteRequest,
     BookingQuoteResponse
 )
 
-from app.services.booking_service import generate_seats
+from app.repositories.event_repository import (
+    find_session,
+    list_seats
+)
 
 
 router = APIRouter(
@@ -19,25 +34,56 @@ router = APIRouter(
 )
 
 
+DatabaseSession = Annotated[
+    Session,
+    Depends(get_db)
+]
+
+
+def to_seat_schema(
+    seat: SessionSeatModel
+) -> Seat:
+
+    return Seat(
+        id=seat.seat_code,
+        row=seat.row,
+        number=seat.number,
+        tier=seat.tier,
+        price=seat.price,
+        status=seat.status
+    )
+
+
 @router.get(
     "/sessions/{session_id}",
     response_model=SessionDetails
 )
-def get_session(session_id: str):
+def get_session(
+    session_id: str,
+    db: DatabaseSession
+):
 
-    result = find_session(session_id)
+    session = find_session(
+        db,
+        session_id
+    )
 
-    if result is None:
+    if session is None:
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
 
-    event, session = result
-
     return SessionDetails(
-        event=event,
-        session=session
+        event=Event.model_validate(
+            session.event,
+            from_attributes=True
+        ),
+
+        session=EventSession.model_validate(
+            session,
+            from_attributes=True
+        )
     )
 
 
@@ -45,17 +91,21 @@ def get_session(session_id: str):
     "/sessions/{session_id}/seats",
     response_model=list[Seat]
 )
-def get_seats(session_id: str):
+def get_seats(
+    session_id: str,
+    db: DatabaseSession
+):
 
-    result = find_session(session_id)
+    session = find_session(
+        db,
+        session_id
+    )
 
-    if result is None:
+    if session is None:
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
-
-    event, session = result
 
     if not session.available:
         raise HTTPException(
@@ -63,10 +113,15 @@ def get_seats(session_id: str):
             detail="Session is unavailable"
         )
 
-    return generate_seats(
-        event.price,
-        session.id
+    seats = list_seats(
+        db,
+        session_id
     )
+
+    return [
+        to_seat_schema(seat)
+        for seat in seats
+    ]
 
 
 @router.post(
@@ -74,18 +129,20 @@ def get_seats(session_id: str):
     response_model=BookingQuoteResponse
 )
 def get_booking_quote(
-    payload: BookingQuoteRequest
+    payload: BookingQuoteRequest,
+    db: DatabaseSession
 ):
 
-    result = find_session(payload.sessionId)
+    session = find_session(
+        db,
+        payload.sessionId
+    )
 
-    if result is None:
+    if session is None:
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
-#باز کردن و دریافت مقادیر تاپل
-    event, session = result
 
     if not session.available:
         raise HTTPException(
@@ -101,16 +158,11 @@ def get_booking_quote(
             detail="Duplicate seats"
         )
 
-    seats = generate_seats(
-        event.price,
-        session.id
+    selected_seats = list_seats(
+        db=db,
+        session_id=session.id,
+        seat_codes=selected_ids
     )
-
-    selected_seats = [
-        seat
-        for seat in seats
-        if seat.id in selected_ids
-    ]
 
     if len(selected_seats) != len(selected_ids):
         raise HTTPException(
@@ -134,6 +186,11 @@ def get_booking_quote(
 
     return BookingQuoteResponse(
         sessionId=session.id,
-        seats=selected_seats,
+
+        seats=[
+            to_seat_schema(seat)
+            for seat in selected_seats
+        ],
+
         totalPrice=total_price
     )

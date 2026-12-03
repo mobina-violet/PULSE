@@ -1,9 +1,12 @@
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.events import router as events_router
 from app.routers.bookings import router as bookings_router
+from app.routers.reservations import router as reservations_router
 
 
 app = FastAPI(
@@ -30,6 +33,10 @@ app.add_middleware(
 
 app.include_router(events_router)
 app.include_router(bookings_router)
+
+
+if os.getenv("PULSE_ENABLE_DEMO_BOOKING") == "1":
+    app.include_router(reservations_router)
 
 
 @app.get("/")
