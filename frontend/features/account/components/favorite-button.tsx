@@ -1,61 +1,70 @@
 
-"use client";
-
+import Link from "next/link";
 import { Heart } from "lucide-react";
 
-import {
-  useAccountStore,
-  useAccountReady,
-} from "../store/account-store";
+import { getAccessToken } from "@/lib/auth";
+import { getFavorites } from "@/lib/account";
+import { ApiError } from "@/lib/api";
 
-import { cn } from "@/lib/utils";
+import { FavoriteToggle } from "./favorite-toggle";
+
 
 type FavoriteButtonProps = {
   slug: string;
 };
 
-export function FavoriteButton({
+
+function LoginLink() {
+
+  return (
+    <Link
+      href="/login"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 text-sm text-muted hover:border-secondary"
+    >
+      <Heart size={20} aria-hidden="true" />
+      ورود برای افزودن به علاقه‌مندی‌ها
+    </Link>
+  );
+}
+
+
+export async function FavoriteButton({
   slug,
 }: FavoriteButtonProps) {
 
-  const ready = useAccountReady();
+  const token = await getAccessToken();
 
-  const isFavorite = useAccountStore(
-    (state) => state.favorites.includes(slug),
-  );
+  if (!token) {
+    return <LoginLink />;
+  }
 
-  const toggleFavorite = useAccountStore(
-    (state) => state.toggleFavorite,
+  let favorites;
+
+  try {
+
+    favorites = await getFavorites(token);
+
+  } catch (error) {
+
+    if (
+      error instanceof ApiError &&
+      error.status === 401
+    ) {
+      return <LoginLink />;
+    }
+
+    throw error;
+
+  }
+
+  const isFavorite = favorites.some(
+    (event) => event.slug === slug,
   );
 
   return (
-    <button
-      type="button"
-      disabled={!ready}
-      aria-pressed={ready && isFavorite}
-      onClick={() => toggleFavorite(slug)}
-      className={cn(
-        "inline-flex min-h-12 items-center justify-center gap-2",
-        "rounded-full border px-5 text-sm",
-        "transition-colors duration-300",
-        ready && isFavorite
-          ? "border-error/40 bg-error/10 text-error"
-          : "border-border bg-surface text-muted hover:border-secondary",
-      )}
-    >
-      <Heart
-        size={20}
-        aria-hidden="true"
-        fill={
-          ready && isFavorite
-            ? "currentColor"
-            : "none"
-        }
-      />
-
-      {ready && isFavorite
-        ? "افزوده‌شده به علاقه‌مندی‌ها"
-        : "افزودن به علاقه‌مندی‌ها"}
-    </button>
+    <FavoriteToggle
+      slug={slug}
+      isFavorite={isFavorite}
+    />
   );
 }

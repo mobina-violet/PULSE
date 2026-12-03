@@ -64,26 +64,67 @@ export async function generateMetadata({
   const event = await getEventOrNull(slug);
 
   if (!event) {
+
     return {
       title: "رویداد پیدا نشد",
-      robots: { index: false },
+
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
+
   }
 
   return {
+
     title: event.title,
+
     description: event.description,
+
+    alternates: {
+      canonical: `/events/${encodeURIComponent(event.slug)}`,
+    },
 
     robots: {
       index: false,
     },
 
     openGraph: {
+
       title: `${event.title} | PULSE`,
+
       description: event.description,
+
       type: "website",
+
       locale: "fa_IR",
+
+      siteName: "PULSE",
+
+      url: `/events/${encodeURIComponent(event.slug)}`,
+
+      images: [
+        {
+          url: event.image,
+          alt: event.title,
+        },
+      ],
+
     },
+
+    twitter: {
+
+      card: "summary_large_image",
+
+      title: `${event.title} | PULSE`,
+
+      description: event.description,
+
+      images: [event.image],
+
+    },
+
   };
 }
 

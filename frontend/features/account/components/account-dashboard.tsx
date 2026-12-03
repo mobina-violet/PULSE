@@ -1,7 +1,10 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useFormStatus } from "react-dom";
+
 import Link from "next/link";
 
 import {
@@ -13,13 +16,18 @@ import {
   LogOut,
   UserRound,
   X,
+  CheckCircle2,
+  LoaderCircle,
 } from "lucide-react";
 
+import type { AuthUser } from "@/lib/auth";
+import type { BookingDetails } from "@/lib/booking";
+import type { FavoriteEvent } from "@/lib/account";
+
 import {
-  useAccountStore,
-  useAccountReady,
-  type DemoTicket,
-} from "../store/account-store";
+  setFavoriteAction,
+  updateProfileAction,
+} from "../actions/account-actions";
 
 import { logoutAction } from "../actions/auth-actions";
 import { cn } from "@/lib/utils";
@@ -58,131 +66,179 @@ const navigation = [
 type Tab = (typeof navigation)[number]["id"];
 
 
-// Dashboard Props
 type AccountDashboardProps = {
-  authenticated: boolean;
-
-  tickets: readonly DemoTicket[];
-
-  events: readonly {
-    slug: string;
-    title: string;
-  }[];
+  user: AuthUser;
+  tickets: readonly BookingDetails[];
+  favorites: readonly FavoriteEvent[];
 };
+
+
+// Logout Button
+function LogoutButton() {
+
+  const { pending } = useFormStatus();
+
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="mt-5 flex min-h-12 w-full items-center gap-3 border-t border-border px-3 pt-4 text-sm text-error disabled:opacity-50"
+    >
+
+      <LogOut
+        size={18}
+        aria-hidden="true"
+      />
+
+      {pending
+        ? "در حال خروج..."
+        : "خروج از حساب"}
+
+    </button>
+  );
+}
 
 
 // Account Dashboard
 export function AccountDashboard({
-  events,
-  authenticated,
+  user,
   tickets,
+  favorites,
 }: AccountDashboardProps) {
+
+  const router = useRouter();
 
   const [activeTab, setActiveTab] =
     useState<Tab>("overview");
 
-  const [isLoggingOut, setIsLoggingOut] =
+  const [pending, setPending] =
     useState(false);
 
-  const [logoutError, setLogoutError] =
+  const [error, setError] =
     useState("");
 
-  const ready = useAccountReady();
+  const [success, setSuccess] =
+    useState("");
 
 
-  // Server-side Authentication
-  const isLoggedIn = authenticated;
+  // Backend User Information
+  const name = user.name || "کاربر پالس";
 
 
-  // Local Account State
-  const name = useAccountStore(
-    (state) => state.name,
-  );
-
-  const favorites = useAccountStore(
-    (state) => state.favorites,
-  );
-
-  const logout = useAccountStore(
-    (state) => state.logout,
-  );
-
-  const updateName = useAccountStore(
-    (state) => state.updateName,
-  );
-
-  const toggleFavorite = useAccountStore(
-    (state) => state.toggleFavorite,
+  // Dashboard Statistics
+  const totalSpent = tickets.reduce(
+    (total, ticket) =>
+      total + ticket.totalPrice,
+    0,
   );
 
 
-  // Favorite Events
-  const favoriteEvents = events.filter(
-    (event) => favorites.includes(event.slug),
-  );
-
-
-  // Tickets Received From Backend
   const visibleTickets =
     activeTab === "overview"
       ? tickets.slice(0, 1)
       : tickets;
 
 
-  // Total Booking Amount
-  const totalSpent = tickets.reduce(
-    (total, ticket) => total + ticket.totalPrice,
-    0,
-  );
+  // Change Dashboard Tab
+  function changeTab(tab: Tab) {
 
+    setActiveTab(tab);
+    setError("");
+    setSuccess("");
 
-  // Loading State
-  if (!ready) {
-    return (
-      <div
-        role="status"
-        className="space-y-5 motion-safe:animate-pulse"
-      >
-
-        <div className="h-20 rounded-card border border-border bg-surface" />
-
-        <div className="h-96 rounded-card border border-border bg-surface" />
-
-        <p className="text-center text-sm text-muted">
-          در حال آماده‌سازی حساب...
-        </p>
-
-      </div>
-    );
   }
 
 
-  // Authentication Check
-  if (!isLoggedIn) {
-    return (
+  // Remove Favorite
+  async function removeFavorite(slug: string) {
 
-      <section className="mx-auto max-w-md rounded-card border border-border bg-surface p-8 text-center">
+    setPending(true);
+    setError("");
+    setSuccess("");
 
-        <UserRound
-          size={36}
-          className="mx-auto mb-5 text-secondary"
-          aria-hidden="true"
-        />
+    try {
 
-        <h2 className="text-xl font-black">
-          وارد حساب کاربری خود شو
-        </h2>
+      const result = await setFavoriteAction(
+        slug,
+        false,
+      );
 
-        <Link
-          href="/login"
-          className="mt-6 inline-flex min-h-12 items-center rounded-full bg-primary px-8 font-bold text-primary-foreground"
-        >
-          ورود به پالس
-        </Link>
+      if (!result.ok) {
 
-      </section>
+        setError(result.error);
+        return;
 
+      }
+
+      setSuccess(
+        "رویداد از علاقه‌مندی‌ها حذف شد.",
+      );
+
+      router.refresh();
+
+    } catch {
+
+      setError(
+        "ارتباط با سرور برقرار نشد.",
+      );
+
+    } finally {
+
+      setPending(false);
+
+    }
+  }
+
+
+  // Save Profile
+  async function saveProfile(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+
+    event.preventDefault();
+
+    setPending(true);
+    setError("");
+    setSuccess("");
+
+    const data = new FormData(
+      event.currentTarget,
     );
+
+    const value = String(
+      data.get("name") ?? "",
+    ).trim();
+
+    try {
+
+      const result = await updateProfileAction(
+        value,
+      );
+
+      if (!result.ok) {
+
+        setError(result.error);
+        return;
+
+      }
+
+      setSuccess(
+        "اطلاعات پروفایل با موفقیت ذخیره شد.",
+      );
+
+      router.refresh();
+
+    } catch {
+
+      setError(
+        "ذخیره اطلاعات امکان‌پذیر نیست.",
+      );
+
+    } finally {
+
+      setPending(false);
+
+    }
   }
 
 
@@ -193,7 +249,6 @@ export function AccountDashboard({
       {/* Dashboard Sidebar */}
       <aside className="rounded-card border border-border bg-surface p-4 lg:sticky lg:top-28">
 
-        {/* User Profile */}
         <div className="border-b border-border p-4 pb-6 text-center">
 
           <span className="mx-auto mb-4 grid size-16 place-items-center rounded-full bg-secondary/15 text-secondary">
@@ -209,18 +264,28 @@ export function AccountDashboard({
             {name}
           </p>
 
-          <p className="mt-2 text-xs text-primary">
-            حساب کاربری تأییدشده
+          <p
+            dir="ltr"
+            className="mt-2 text-xs text-muted"
+          >
+            {user.phone}
           </p>
 
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-3 text-xs text-primary">
+            حساب نمایشی احرازشده
+          </p>
+
+          <p
+            lang="en"
+            className="mt-2 font-brand text-xs text-muted"
+          >
             PULSE MEMBER
           </p>
 
         </div>
 
 
-        {/* Dashboard Navigation */}
+        {/* Navigation */}
         <nav
           aria-label="بخش‌های حساب کاربری"
           className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1"
@@ -235,10 +300,11 @@ export function AccountDashboard({
               <button
                 key={item.id}
                 type="button"
+                disabled={pending}
                 aria-pressed={activeTab === item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => changeTab(item.id)}
                 className={cn(
-                  "flex min-h-12 items-center gap-2 rounded-xl px-3 text-start text-sm transition-colors",
+                  "flex min-h-12 items-center gap-2 rounded-xl px-3 text-start text-sm transition-colors disabled:opacity-60",
 
                   activeTab === item.id
                     ? "bg-primary font-bold text-primary-foreground"
@@ -263,62 +329,48 @@ export function AccountDashboard({
         </nav>
 
 
-        {/* Logout */}
-        <button
-          type="button"
-          disabled={isLoggingOut}
-          onClick={async () => {
-
-            setIsLoggingOut(true);
-            setLogoutError("");
-
-            try {
-
-              logout();
-
-              await logoutAction();
-
-            } catch {
-
-              setLogoutError(
-                "خروج از حساب انجام نشد. دوباره تلاش کن.",
-              );
-
-            } finally {
-
-              setIsLoggingOut(false);
-
-            }
-
-          }}
-          className="mt-5 flex min-h-12 w-full items-center gap-3 border-t border-border px-3 pt-4 text-sm text-error disabled:opacity-50"
-        >
-
-          <LogOut
-            size={18}
-            aria-hidden="true"
-          />
-
-          {isLoggingOut
-            ? "در حال خروج..."
-            : "خروج از حساب"}
-
-        </button>
-
-        {logoutError && (
-          <p
-            role="alert"
-            className="mt-3 text-xs text-error"
-          >
-            {logoutError}
-          </p>
-        )}
+        <form action={logoutAction}>
+          <LogoutButton />
+        </form>
 
       </aside>
 
 
-      {/* Dashboard Main Content */}
+      {/* Main Content */}
       <div className="min-w-0 space-y-8">
+
+
+        {/* Feedback Messages */}
+        {error && (
+
+          <p
+            role="alert"
+            className="rounded-xl border border-error/25 bg-error/5 p-4 text-sm text-error"
+          >
+            {error}
+          </p>
+
+        )}
+
+
+        {success && (
+
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm text-primary"
+          >
+
+            <CheckCircle2
+              size={20}
+              className="shrink-0"
+              aria-hidden="true"
+            />
+
+            {success}
+
+          </div>
+
+        )}
 
 
         {/* Overview */}
@@ -345,15 +397,13 @@ export function AccountDashboard({
             </p>
 
 
-            {/* Dashboard Statistics */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-
-              {/* Tickets Count */}
+              {/* Bookings Count */}
               <button
                 type="button"
-                onClick={() => setActiveTab("tickets")}
-                className="rounded-card border border-border bg-surface p-6 text-start transition-colors hover:border-secondary"
+                onClick={() => changeTab("tickets")}
+                className="rounded-card border border-border bg-surface p-6 text-start hover:border-secondary"
               >
 
                 <span className="mb-5 grid size-12 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -381,8 +431,8 @@ export function AccountDashboard({
               {/* Favorites Count */}
               <button
                 type="button"
-                onClick={() => setActiveTab("favorites")}
-                className="rounded-card border border-border bg-surface p-6 text-start transition-colors hover:border-secondary"
+                onClick={() => changeTab("favorites")}
+                className="rounded-card border border-border bg-surface p-6 text-start hover:border-secondary"
               >
 
                 <span className="mb-5 grid size-12 place-items-center rounded-xl bg-secondary/10 text-secondary">
@@ -396,7 +446,7 @@ export function AccountDashboard({
 
                 <span className="block text-3xl font-black text-primary">
 
-                  {favoriteEvents.length.toLocaleString("fa-IR")}
+                  {favorites.length.toLocaleString("fa-IR")}
 
                 </span>
 
@@ -407,7 +457,7 @@ export function AccountDashboard({
               </button>
 
 
-              {/* Booking Total */}
+              {/* Total Amount */}
               <div className="rounded-card border border-border bg-surface p-6">
 
                 <span className="mb-5 grid size-12 place-items-center rounded-xl bg-secondary/10 text-secondary">
@@ -469,8 +519,8 @@ export function AccountDashboard({
 
                   <button
                     type="button"
-                    onClick={() => setActiveTab("tickets")}
-                    className="text-xs font-medium text-secondary hover:text-primary"
+                    onClick={() => changeTab("tickets")}
+                    className="text-xs text-secondary hover:text-primary"
                   >
                     مشاهده همه
                   </button>
@@ -480,26 +530,21 @@ export function AccountDashboard({
             </div>
 
 
-            {/* Empty State */}
             {visibleTickets.length === 0 ? (
 
               <div className="rounded-card border border-dashed border-border bg-surface/40 p-10 text-center">
 
-                <span className="mx-auto mb-5 grid size-16 place-items-center rounded-2xl bg-secondary/10">
-
-                  <Ticket
-                    className="text-secondary"
-                    size={32}
-                    aria-hidden="true"
-                  />
-
-                </span>
+                <Ticket
+                  size={36}
+                  className="mx-auto mb-5 text-secondary"
+                  aria-hidden="true"
+                />
 
                 <h3 className="text-lg font-bold">
                   هنوز سفارشی ثبت نکرده‌ای.
                 </h3>
 
-                <p className="mt-3 text-sm leading-7 text-muted">
+                <p className="mt-3 text-sm text-muted">
                   اولین تجربه خود را با پالس آغاز کن.
                 </p>
 
@@ -514,7 +559,6 @@ export function AccountDashboard({
 
             ) : (
 
-              /* Tickets List */
               <div className="space-y-4">
 
                 {visibleTickets.map((ticket) => {
@@ -527,22 +571,17 @@ export function AccountDashboard({
                     },
                   ).format(new Date(ticket.date));
 
-
-                  // Booking ID from Backend
                   const query = new URLSearchParams({
-                    bookingId: ticket.id,
+                    bookingId: String(ticket.bookingId),
                   });
-
 
                   return (
 
                     <article
-                      key={ticket.id}
+                      key={ticket.bookingId}
                       className="overflow-hidden rounded-card border border-secondary/25 bg-surface"
                     >
 
-
-                      {/* Ticket Header */}
                       <div className="bg-linear-to-br from-secondary/10 to-transparent p-5 sm:p-6">
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -554,28 +593,22 @@ export function AccountDashboard({
                             PULSE / DIGITAL TICKET
                           </span>
 
-                          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary">
                             رزرو تأییدشده
                           </span>
 
                         </div>
 
-
                         <h3 className="mt-5 text-2xl font-black">
                           {ticket.eventTitle}
                         </h3>
 
-
                         <p className="mt-3 text-sm leading-7 text-muted">
 
                           {ticket.venue}
-
                           {" · "}
-
                           {date}
-
                           {" · "}
-
                           {ticket.time}
 
                         </p>
@@ -583,13 +616,10 @@ export function AccountDashboard({
                       </div>
 
 
-                      {/* Ticket Details */}
                       <div className="border-t border-dashed border-border p-5 sm:p-6">
 
                         <div className="grid gap-5 sm:grid-cols-3">
 
-
-                          {/* Booking Number */}
                           <div>
 
                             <p className="text-xs text-muted">
@@ -601,14 +631,13 @@ export function AccountDashboard({
                               className="mt-2 w-fit font-brand text-sm font-bold text-secondary"
                             >
 
-                              PULSE-{ticket.id.padStart(6, "0")}
+                              PULSE-{String(ticket.bookingId).padStart(6, "0")}
 
                             </p>
 
                           </div>
 
 
-                          {/* Seat Numbers */}
                           <div>
 
                             <p className="text-xs text-muted">
@@ -627,7 +656,6 @@ export function AccountDashboard({
                           </div>
 
 
-                          {/* Total Price */}
                           <div>
 
                             <p className="text-xs text-muted">
@@ -637,7 +665,6 @@ export function AccountDashboard({
                             <p className="mt-2 text-sm font-bold">
 
                               {ticket.totalPrice.toLocaleString("fa-IR")}
-
                               {" "}تومان
 
                             </p>
@@ -647,17 +674,15 @@ export function AccountDashboard({
                         </div>
 
 
-                        {/* Ticket Actions */}
                         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
 
                           <span className="text-xs text-muted">
                             پرداخت آزمایشی
                           </span>
 
-
                           <Link
                             href={`/booking/${encodeURIComponent(ticket.sessionId)}/payment/result?${query.toString()}`}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-secondary/30 bg-secondary/5 px-5 text-sm font-medium text-secondary transition-colors hover:border-primary hover:text-primary"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-secondary/30 bg-secondary/5 px-5 text-sm text-secondary hover:border-primary hover:text-primary"
                           >
 
                             <Ticket
@@ -701,7 +726,7 @@ export function AccountDashboard({
             </h2>
 
 
-            {favoriteEvents.length === 0 ? (
+            {favorites.length === 0 ? (
 
               <div className="rounded-card border border-dashed border-border bg-surface/40 p-10 text-center">
 
@@ -732,10 +757,10 @@ export function AccountDashboard({
 
               <ul className="space-y-3">
 
-                {favoriteEvents.map((event) => (
+                {favorites.map((event) => (
 
                   <li
-                    key={event.slug}
+                    key={event.id}
                     className="flex items-center justify-between gap-4 rounded-card border border-border bg-surface p-5"
                   >
 
@@ -760,12 +785,14 @@ export function AccountDashboard({
                     </div>
 
 
-                    {/* Remove Favorite */}
                     <button
                       type="button"
-                      onClick={() => toggleFavorite(event.slug)}
+                      disabled={pending}
+                      onClick={() =>
+                        removeFavorite(event.slug)
+                      }
                       aria-label={`حذف ${event.title} از علاقه‌مندی‌ها`}
-                      className="grid size-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-error/10 hover:text-error"
+                      className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-error/10 hover:text-error disabled:opacity-50"
                     >
 
                       <X
@@ -802,32 +829,9 @@ export function AccountDashboard({
 
 
             <form
+              onSubmit={saveProfile}
               className="rounded-card border border-border bg-surface p-6 sm:p-8"
-
-              onSubmit={(event) => {
-
-                event.preventDefault();
-
-                const data = new FormData(
-                  event.currentTarget,
-                );
-
-                const value = String(
-                  data.get("name") ?? "",
-                ).trim();
-
-                if (
-                  value &&
-                  value.length <= 40
-                ) {
-
-                  updateName(value);
-
-                }
-
-              }}
             >
-
 
               <div className="mb-8 flex items-center gap-4">
 
@@ -847,7 +851,7 @@ export function AccountDashboard({
                   </h3>
 
                   <p className="mt-2 text-xs text-muted">
-                    مدیریت نام نمایشی حساب کاربری
+                    مدیریت اطلاعات حساب کاربری
                   </p>
 
                 </div>
@@ -862,7 +866,6 @@ export function AccountDashboard({
                 نام نمایشی
               </label>
 
-
               <input
                 key={name}
                 id="display-name"
@@ -870,27 +873,48 @@ export function AccountDashboard({
                 defaultValue={name}
                 required
                 maxLength={40}
+                disabled={pending}
                 className="mt-3 min-h-12 w-full rounded-xl border border-border bg-background px-4 outline-none focus:border-primary"
+              />
+
+
+              <label
+                htmlFor="profile-phone"
+                className="mt-6 block text-sm font-bold"
+              >
+                شماره موبایل حساب نمونه
+              </label>
+
+              <input
+                id="profile-phone"
+                value={user.phone}
+                readOnly
+                dir="ltr"
+                className="mt-3 min-h-12 w-full rounded-xl border border-border bg-background px-4 text-muted"
               />
 
 
               <button
                 type="submit"
-                className="mt-5 min-h-12 rounded-full bg-primary px-6 font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+                disabled={pending}
+                className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
-                ذخیره تغییرات
+
+                {pending && (
+
+                  <LoaderCircle
+                    size={18}
+                    className="motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+
+                )}
+
+                {pending
+                  ? "در حال ذخیره..."
+                  : "ذخیره تغییرات"}
+
               </button>
-
-
-              <p className="mt-4 text-xs text-muted">
-
-                نام نمایشی فعلی: {name}
-
-              </p>
-
-              <p className="mt-3 text-xs text-muted">
-                نام نمایشی فعلاً در همین مرورگر ذخیره می‌شود.
-              </p>
 
             </form>
 
@@ -901,10 +925,10 @@ export function AccountDashboard({
 
         {/* Account Notice */}
         <p className="text-xs leading-7 text-muted">
-          سفارش‌ها و رزروها در دیتابیس ذخیره می‌شوند.
-          پرداخت‌ها شبیه‌سازی‌شده هستند.
-          نام نمایشی و علاقه‌مندی‌ها فعلاً در مرورگر
-          نگهداری می‌شوند.
+          اطلاعات این حساب نمایشی در دیتابیس ذخیره
+          می‌شوند. پرداخت‌ها شبیه‌سازی‌شده هستند
+          و بلیت‌ها اعتبار ورود به رویداد واقعی ندارند.
+          اطلاعات شخصی واقعی وارد نکنید.
         </p>
 
       </div>

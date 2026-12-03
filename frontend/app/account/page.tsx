@@ -10,8 +10,9 @@ import {
   getAccessToken,
 } from "@/lib/auth";
 
-import { getEvents, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { getMyBookings } from "@/lib/booking";
+import { getFavorites } from "@/lib/account";
 
 
 export const metadata: Metadata = {
@@ -32,14 +33,15 @@ async function AccountContent() {
     redirect("/login");
   }
 
-
-  const events = await getEvents();
-
   let bookings;
+  let favorites;
 
   try {
 
-    bookings = await getMyBookings(token);
+    [bookings, favorites] = await Promise.all([
+      getMyBookings(token),
+      getFavorites(token),
+    ]);
 
   } catch (error) {
 
@@ -53,27 +55,6 @@ async function AccountContent() {
     throw error;
 
   }
-
-
-  const tickets = bookings.map((booking) => ({
-
-    id: String(booking.bookingId),
-
-    sessionId: booking.sessionId,
-
-    eventTitle: booking.eventTitle,
-
-    venue: booking.venue,
-
-    date: booking.date,
-
-    time: booking.time,
-
-    seats: booking.seats,
-
-    totalPrice: booking.totalPrice,
-
-  }));
 
 
   return (
@@ -103,21 +84,15 @@ async function AccountContent() {
 
       </header>
 
-
       <AccountDashboard
-
-        authenticated={true}
-
-        tickets={tickets}
-
-        events={events.map(({ slug, title }) => ({
-          slug,
-          title,
-        }))}
-
+        key={user.id}
+        user={user}
+        tickets={bookings}
+        favorites={favorites}
       />
 
     </main>
+
   );
 }
 

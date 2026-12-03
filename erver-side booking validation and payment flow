@@ -1,0 +1,7 @@
+frontend/app/booking/[sessionId]/page.tsx
+frontend/app/booking/[sessionId]/payment/page.tsx
+frontend/app/booking/[sessionId]/payment/result/page.tsx
+frontend/app/booking/[sessionId]/review/page.tsx
+frontend/features/booking/actions/payment-actions.ts
+frontend/features/booking/lib/validate-booking.ts
+frontend/lib/api.ts

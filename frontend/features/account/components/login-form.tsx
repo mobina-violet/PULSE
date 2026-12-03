@@ -27,12 +27,10 @@ import {
   verifyLoginCode,
 } from "../actions/auth-actions";
 
-import { useAccountStore } from "../store/account-store";
-
 
 // Input Styles
 const inputClass =
-  "mt-3 min-h-14 w-full rounded-xl border border-border bg-background px-4 text-center text-lg tracking-widest outline-none focus:border-primary";
+  "mt-3 min-h-14 w-full rounded-xl border border-border bg-background px-4 text-center text-lg tracking-widest outline-none focus:border-primary disabled:opacity-50";
 
 
 // Button Styles
@@ -59,23 +57,19 @@ export function LoginForm() {
     useState("");
 
 
-  // Zustand
-  const login = useAccountStore(
-    (state) => state.login,
-  );
-
-
   // Phone Form
   const phoneForm = useForm<
     z.input<typeof phoneSchema>,
     unknown,
     PhoneFormValues
   >({
+
     resolver: zodResolver(phoneSchema),
 
     defaultValues: {
       phone: DEMO_PHONE,
     },
+
   });
 
 
@@ -85,11 +79,13 @@ export function LoginForm() {
     unknown,
     OtpFormValues
   >({
+
     resolver: zodResolver(otpSchema),
 
     defaultValues: {
       otp: "",
     },
+
   });
 
 
@@ -107,8 +103,11 @@ export function LoginForm() {
       );
 
       if (!result.ok) {
+
         setError(result.error);
+
         return;
+
       }
 
       setPhone(values.phone);
@@ -152,8 +151,8 @@ export function LoginForm() {
 
       }
 
-      // Temporary compatibility with existing UI
-      login();
+      // Authentication is handled by the server.
+      // JWT is stored in an HttpOnly Cookie.
 
       router.replace("/account");
 
@@ -169,6 +168,7 @@ export function LoginForm() {
   }
 
 
+  // Validation Errors
   const phoneError =
     phoneForm.formState.errors.phone?.message;
 
@@ -243,7 +243,9 @@ export function LoginForm() {
               className="block"
               dir="ltr"
             >
+
               {DEMO_PHONE}
+
             </span>
 
           </>
@@ -264,7 +266,9 @@ export function LoginForm() {
           role="alert"
           className="mb-4 rounded-xl border border-error/25 bg-error/5 p-3 text-sm leading-6 text-error"
         >
+
           {error}
+
         </p>
 
       )}
@@ -316,7 +320,9 @@ export function LoginForm() {
               role="alert"
               className="mt-3 text-xs text-error"
             >
+
               {phoneError}
+
             </p>
 
           )}
@@ -369,7 +375,9 @@ export function LoginForm() {
               dir="ltr"
               className="ms-2 font-medium text-secondary"
             >
+
               {phone}
+
             </span>
 
           </p>
@@ -404,7 +412,9 @@ export function LoginForm() {
               role="alert"
               className="mt-3 text-xs text-error"
             >
+
               {otpError}
+
             </p>
 
           )}

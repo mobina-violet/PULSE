@@ -6,6 +6,7 @@ from app.routers.events import router as events_router
 from app.routers.bookings import router as bookings_router
 from app.routers.reservations import router as reservations_router
 from app.routers.auth import router as auth_router
+from app.routers.account import router as account_router
 
 
 app = FastAPI(
@@ -34,6 +35,7 @@ app.include_router(events_router)
 app.include_router(bookings_router)
 app.include_router(auth_router)
 app.include_router(reservations_router)
+app.include_router(account_router)
 
 
 @app.get("/")
